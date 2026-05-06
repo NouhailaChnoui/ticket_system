@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard Admin — TicketIT</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap");
+    :root {
+      --primary:#2563eb;--primary-dark:#1d4ed8;--danger:#ef4444;
+      --success:#22c55e;--warning:#f59e0b;--bg:#f0f4ff;
+      --card:#ffffff;--sidebar:#0f172a;--text:#0f172a;
+      --muted:#64748b;--border:#e2e8f0;--radius:12px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:"Space Grotesk",sans-serif;background:var(--bg);display:flex;min-height:100vh;}
+    .sidebar{width:240px;background:var(--sidebar);color:white;display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100;}
+    .sidebar-logo{padding:1.5rem 1.25rem;border-bottom:1px solid rgba(255,255,255,0.1);}
+    .sidebar-logo h2{font-size:1.2rem;font-weight:700;}
+    .sidebar-logo span{font-size:0.75rem;color:rgba(255,255,255,0.5);}
+    .sidebar-nav{flex:1;padding:1rem 0;overflow-y:auto;}
+    .nav-item{display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1.25rem;color:rgba(255,255,255,0.7);cursor:pointer;transition:all 0.2s;font-size:0.9rem;font-weight:500;border-left:3px solid transparent;}
+    .nav-item:hover{color:white;background:rgba(255,255,255,0.05);}
+    .nav-item.active{color:white;background:rgba(37,99,235,0.3);border-left-color:var(--primary);}
+    .nav-item svg{width:18px;height:18px;fill:currentColor;flex-shrink:0;}
+    .sidebar-user{padding:1rem 1.25rem;border-top:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:0.75rem;}
+    .avatar{width:36px;height:36px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.875rem;}
+    .user-info{flex:1;min-width:0;}
+    .user-name{font-size:0.875rem;font-weight:600;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .user-role{font-size:0.75rem;color:rgba(255,255,255,0.5);}
+    .main{margin-left:240px;flex:1;display:flex;flex-direction:column;min-height:100vh;}
+    .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+    .topbar h1{font-size:1.25rem;font-weight:700;color:var(--text);}
+    .notif-btn{position:relative;background:none;border:1.5px solid var(--border);border-radius:8px;padding:0.5rem;cursor:pointer;color:var(--muted);}
+    .notif-btn svg{width:20px;height:20px;fill:currentColor;display:block;}
+    .notif-badge{position:absolute;top:-4px;right:-4px;background:var(--danger);color:white;font-size:0.65rem;font-weight:700;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+    .content{padding:2rem;flex:1;}
+    .page{display:none;}
+    .page.active{display:block;}
+
+    /* STATS */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.25rem;margin-bottom:2rem;}
+    .stat-card{background:var(--card);border-radius:var(--radius);padding:1.5rem;border:1px solid var(--border);box-shadow:0 2px 8px rgba(15,23,42,0.04);}
+    .stat-label{font-size:0.8rem;font-weight:500;color:var(--muted);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.05em;}
+    .stat-value{font-size:2rem;font-weight:700;color:var(--text);}
+
+    /* TABLE */
+    .table-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;}
+    .table-header{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+    .table-header h3{font-size:1rem;font-weight:600;color:var(--text);}
+    table{width:100%;border-collapse:collapse;}
+    th{padding:0.75rem 1rem;text-align:left;font-size:0.8rem;font-weight:600;color:var(--muted);background:#f8fafc;text-transform:uppercase;letter-spacing:0.05em;}
+    td{padding:0.875rem 1rem;border-top:1px solid var(--border);font-size:0.875rem;color:var(--text);vertical-align:middle;}
+    tr:hover td{background:#f8fafc;}
+
+    /* BADGES */
+    .badge{display:inline-flex;align-items:center;gap:0.25rem;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.75rem;font-weight:600;}
+    .badge-blue{background:#dbeafe;color:var(--primary);}
+    .badge-statut-ouvert{background:#f0fdf4;color:#16a34a;}
+    .badge-statut-en_cours{background:#fef3c7;color:#d97706;}
+    .badge-statut-resolu{background:#dbeafe;color:var(--primary);}
+    .badge-statut-ferme{background:#f1f5f9;color:var(--muted);}
+    .badge-priorite-critique{background:#fef2f2;color:var(--danger);}
+    .badge-priorite-majeur{background:#fef3c7;color:#d97706;}
+    .badge-priorite-mineur{background:#f0fdf4;color:#16a34a;}
+
+    /* FILTERS */
+    .filters{display:flex;gap:0.75rem;margin-bottom:1.25rem;flex-wrap:wrap;}
+    .filter-select,.search-input{padding:0.5rem 0.75rem;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.875rem;color:var(--text);background:var(--card);outline:none;transition:border-color 0.2s;}
+    .filter-select:focus,.search-input:focus{border-color:var(--primary);}
+    .search-input{min-width:220px;}
+
+    /* BTN */
+    .btn{padding:0.6rem 1.25rem;background:var(--primary);color:white;border:none;border-radius:8px;font-family:inherit;font-size:0.875rem;font-weight:600;cursor:pointer;transition:background 0.2s;}
+    .btn:hover{background:var(--primary-dark);}
+    .btn-sm{padding:0.35rem 0.75rem;font-size:0.8rem;}
+    .btn-danger{background:var(--danger);}
+    .btn-danger:hover{background:#dc2626;}
+    .btn-secondary{background:var(--card);color:var(--text);border:1.5px solid var(--border);}
+    .btn-secondary:hover{background:#f8fafc;}
+
+    /* MODAL */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);z-index:200;align-items:center;justify-content:center;padding:1rem;}
+    .modal-overlay.open{display:flex;}
+    .modal{background:white;border-radius:var(--radius);width:100%;max-width:560px;max-height:90vh;overflow-y:auto;}
+    .modal-header{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+    .modal-header h3{font-size:1.1rem;font-weight:600;color:var(--text);}
+    .modal-close{background:none;border:none;color:var(--muted);font-size:1.5rem;cursor:pointer;line-height:1;}
+    .modal-body{padding:1.5rem;}
+    .modal-footer{padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:0.75rem;}
+    .form-group{margin-bottom:1.25rem;}
+    label{display:block;font-size:0.875rem;font-weight:500;color:var(--text);margin-bottom:0.5rem;}
+    input[type=text],input[type=email],input[type=password],select,textarea{width:100%;padding:0.75rem 1rem;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.9rem;color:var(--text);background:#f8fafc;outline:none;transition:border-color 0.2s;}
+    input:focus,select:focus,textarea:focus{border-color:var(--primary);background:white;}
+    textarea{resize:vertical;min-height:120px;}
+
+    .empty-state{text-align:center;padding:3rem;color:var(--muted);}
+    .loading{text-align:center;padding:2rem;color:var(--muted);}
+    .spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin 0.6s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    /* PARAMETRES */
+    .param-wrap{max-width:700px;margin:0 auto;width:100%;}
+    .param-hero{background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 60%,#1d4ed8 100%);border-radius:16px;padding:2rem 2rem 3.5rem;margin-bottom:-2rem;position:relative;overflow:hidden;}
+    .param-hero::before{content:"";position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,0.06);}
+    .param-hero::after{content:"";position:absolute;bottom:-60px;right:80px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,0.04);}
+    .param-avatar-big{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,0.2);border:3px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;font-size:1.75rem;font-weight:700;color:white;margin-bottom:1rem;}
+    .param-hero h2{color:white;font-size:1.4rem;font-weight:700;margin-bottom:0.25rem;}
+    .param-hero p{color:rgba(255,255,255,0.7);font-size:0.875rem;}
+    .param-card{background:var(--card);border-radius:16px;border:1px solid var(--border);box-shadow:0 2px 16px rgba(15,23,42,0.06);margin-bottom:1.25rem;overflow:hidden;}
+    .param-card-header{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0.75rem;}
+    .param-card-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+    .param-card-header h3{font-size:0.95rem;font-weight:600;color:var(--text);}
+    .param-card-body{padding:1.5rem;}
+    .param-field{margin-bottom:1.1rem;}
+    .param-field label{display:block;font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:0.4rem;text-transform:uppercase;letter-spacing:0.05em;}
+    .param-field input{width:100%;padding:0.7rem 1rem;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:0.9rem;color:var(--text);background:#f8fafc;outline:none;transition:all 0.2s;}
+    .param-field input:focus{border-color:#2563eb;background:white;box-shadow:0 0 0 3px rgba(37,99,235,0.1);}
+    .param-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+    .param-grid-full{grid-column:span 2;}
+    .param-btn{padding:0.75rem 1.5rem;border:none;border-radius:10px;font-family:inherit;font-size:0.875rem;font-weight:600;cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:0.5rem;}
+    .param-btn-primary{background:#2563eb;color:white;}
+    .param-btn-primary:hover{background:#1d4ed8;transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,0.3);}
+    .param-btn-warning{background:#f59e0b;color:white;}
+    .param-btn-warning:hover{background:#d97706;transform:translateY(-1px);box-shadow:0 4px 12px rgba(245,158,11,0.3);}
+    .param-alert{padding:0.75rem 1rem;border-radius:8px;font-size:0.85rem;margin-bottom:1rem;display:none;}
+    .param-alert-success{background:#f0fdf4;border:1px solid #bbf7d0;color:#16a34a;}
+    .param-alert-error{background:#fef2f2;border:1px solid #fecaca;color:#dc2626;}
+    .info-row{display:flex;justify-content:space-between;align-items:center;padding:0.875rem 1rem;border-radius:10px;background:#f8fafc;margin-bottom:0.5rem;}
+    .info-row:last-child{margin-bottom:0;}
+    .info-label{font-size:0.8rem;color:var(--muted);font-weight:500;}
+    .info-value{font-size:0.875rem;font-weight:600;color:var(--text);}
+    .info-badge{padding:0.25rem 0.75rem;border-radius:20px;font-size:0.75rem;font-weight:600;}
+  </style>
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h2>🎫 TicketIT</h2>
+      <span>Panneau Admin</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm0 10h8v8H3zm10-10h8v8h-8zm0 10h8v8h-8z"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('tickets')">
+        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+        Tickets
+      </div>
+      <div class="nav-item" onclick="showPage('utilisateurs')">
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        Utilisateurs
+      </div>
+      <div class="nav-item" onclick="showPage('categories')">
+        <svg viewBox="0 0 24 24"><path d="M12 2l-5.5 9h11z"/><circle cx="17.5" cy="17.5" r="4.5"/><rect x="3" y="13" width="8" height="8"/></svg>
+        Catégories
+      </div>
+      <div class="nav-item" onclick="showPage('parametres')">
+        <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
+        Paramètres
+      </div>
+    </nav>
+    <div class="sidebar-user">
+      <div class="avatar" id="sidebarAvatar">A</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebarName">Admin</div>
+        <div class="user-role">Administrateur</div>
+      </div>
+      <button onclick="logout()" style="background:none;border:none;color:rgba(255,255,255,0.5);cursor:pointer;font-size:1.2rem;" title="Déconnexion">⏻</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">Dashboard</h1>
+      <button class="notif-btn" onclick="showPage('tickets')">
+        <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        <span class="notif-badge" id="notifCount">0</span>
+      </button>
+    </div>
+
+    <div class="content">
+
+      <!-- PAGE DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid" id="statsGrid"><div class="loading"><div class="spinner"></div></div></div>
+        <div class="table-card">
+          <div class="table-header">
+            <h3>Tickets Récents</h3>
+            <button class="btn btn-sm" onclick="showPage('tickets')">Voir tout</button>
+          </div>
+          <div id="recentTicketsTable"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+
+      <!-- PAGE TICKETS -->
+      <div class="page" id="page-tickets">
+        <div class="filters">
+          <input type="text" class="search-input" placeholder="🔍 Rechercher un ticket..." id="searchInput" oninput="filterTickets()">
+          <select class="filter-select" id="filterStatut" onchange="filterTickets()">
+            <option value="">Tous les statuts</option>
+            <option value="ouvert">Ouvert</option>
+            <option value="en_cours">En cours</option>
+            <option value="resolu">Résolu</option>
+            <option value="ferme">Fermé</option>
+          </select>
+          <select class="filter-select" id="filterPriorite" onchange="filterTickets()">
+            <option value="">Toutes priorités</option>
+            <option value="critique">Critique</option>
+            <option value="majeur">Majeur</option>
+            <option value="mineur">Mineur</option>
+          </select>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <h3>Tous les Tickets</h3>
+            <span id="ticketsCount" style="font-size:0.875rem;color:var(--muted)"></span>
+          </div>
+          <div id="ticketsTable"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+
+      <!-- PAGE UTILISATEURS -->
+      <div class="page" id="page-utilisateurs">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:1.25rem;">
+          <button class="btn" onclick="openUserModal()">+ Nouvel utilisateur</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><h3>Utilisateurs</h3></div>
+          <div id="usersTable"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+
+      <!-- PAGE CATEGORIES -->
+      <div class="page" id="page-categories">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:1.25rem;">
+          <button class="btn" onclick="openCategoryModal()">+ Nouvelle catégorie</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><h3>Catégories</h3></div>
+          <div id="categoriesTable"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+
+      <!-- PAGE PARAMETRES — DANS CONTENT -->
+      <div class="page" id="page-parametres">
+        <div class="param-wrap">
+          <div class="param-hero">
+            <div class="param-avatar-big" id="paramAvatarBig">A</div>
+            <h2 id="paramHeroName">Mon compte</h2>
+            <p id="paramHeroRole">—</p>
+          </div>
+          <div class="param-card" style="margin-top:0;border-top-left-radius:0;border-top-right-radius:0;padding-top:2.5rem;">
+            <div class="param-card-header">
+              <div class="param-card-icon" style="background:#dbeafe;">👤</div>
+              <h3>Informations personnelles</h3>
+            </div>
+            <div class="param-card-body">
+              <div class="param-alert param-alert-success" id="profilSuccess">✅ Profil mis à jour avec succès !</div>
+              <div class="param-alert param-alert-error" id="profilError"></div>
+              <div class="param-grid">
+                <div class="param-field"><label>Prénom</label><input type="text" id="paramPrenom" placeholder="Votre prénom"></div>
+                <div class="param-field"><label>Nom</label><input type="text" id="paramNom" placeholder="Votre nom"></div>
+                <div class="param-field"><label>Email</label><input type="email" id="paramEmail" placeholder="email@example.com"></div>
+                <div class="param-field"><label>Téléphone</label><input type="text" id="paramTelephone" placeholder="06XXXXXXXX"></div>
+                <div class="param-field param-grid-full"><label>Département</label><input type="text" id="paramDepartement" placeholder="Ex: Informatique"></div>
+              </div>
+              <button class="param-btn param-btn-primary" onclick="saveProfile()">💾 Enregistrer les modifications</button>
+            </div>
+          </div>
+          <div class="param-card">
+            <div class="param-card-header">
+              <div class="param-card-icon" style="background:#fef3c7;">🔒</div>
+              <h3>Sécurité — Changer le mot de passe</h3>
+            </div>
+            <div class="param-card-body">
+              <div class="param-alert param-alert-success" id="passSuccess">✅ Mot de passe changé avec succès !</div>
+              <div class="param-alert param-alert-error" id="passError"></div>
+              <div class="param-field"><label>Ancien mot de passe</label><input type="password" id="oldPassword" placeholder="••••••••"></div>
+              <div class="param-grid">
+                <div class="param-field"><label>Nouveau mot de passe</label><input type="password" id="newPassword" placeholder="minimum 8 caractères"></div>
+                <div class="param-field"><label>Confirmer</label><input type="password" id="confirmPassword" placeholder="••••••••"></div>
+              </div>
+              <button class="param-btn param-btn-warning" onclick="changePassword()">🔒 Changer le mot de passe</button>
+            </div>
+          </div>
+          <div class="param-card">
+            <div class="param-card-header">
+              <div class="param-card-icon" style="background:#f0fdf4;">ℹ️</div>
+              <h3>Informations du compte</h3>
+            </div>
+            <div class="param-card-body">
+              <div class="info-row"><span class="info-label">Nom d'utilisateur</span><span class="info-value" id="infoUsername">—</span></div>
+              <div class="info-row"><span class="info-label">Rôle</span><span id="infoRole" class="info-badge" style="background:#dbeafe;color:#1d4ed8;">—</span></div>
+              <div class="info-row"><span class="info-label">Membre depuis</span><span class="info-value" id="infoDate">—</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- FIN PARAMETRES -->
+
+    </div><!-- fin content -->
+  </main>
+
+  <!-- MODAL DÉTAIL TICKET -->
+  <div class="modal-overlay" id="ticketModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTicketTitle">Détail du ticket</h3>
+        <button class="modal-close" onclick="closeModal('ticketModal')">×</button>
+      </div>
+      <div class="modal-body" id="modalTicketBody"></div>
+      <div class="modal-footer" id="modalTicketFooter"></div>
+    </div>
+  </div>
+
+  <!-- MODAL UTILISATEUR -->
+  <div class="modal-overlay" id="userModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Créer un utilisateur</h3>
+        <button class="modal-close" onclick="closeModal('userModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Nom d'utilisateur</label><input type="text" id="newUsername" placeholder="username"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="newEmail" placeholder="email@example.com"></div>
+        <div class="form-group"><label>Prénom</label><input type="text" id="newFirstName"></div>
+        <div class="form-group"><label>Nom</label><input type="text" id="newLastName"></div>
+        <div class="form-group">
+          <label>Rôle</label>
+          <select id="newRole">
+            <option value="employe">Employé</option>
+            <option value="technicien">Technicien IT</option>
+            <option value="admin">Administrateur</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Mot de passe</label><input type="password" id="newPassword2" placeholder="minimum 8 caractères"></div>
+        <div class="form-group"><label>Confirmer mot de passe</label><input type="password" id="newPasswordConfirm"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('userModal')">Annuler</button>
+        <button class="btn" onclick="createUser()">Créer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CATEGORIE -->
+  <div class="modal-overlay" id="categoryModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Nouvelle catégorie</h3>
+        <button class="modal-close" onclick="closeModal('categoryModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Nom</label><input type="text" id="catNom" placeholder="Ex: Réseau"></div>
+        <div class="form-group"><label>Description</label><textarea id="catDescription" placeholder="Description optionnelle..."></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('categoryModal')">Annuler</button>
+        <button class="btn" onclick="createCategorie()">Créer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL UPDATE CATEGORIE -->
+  <div class="modal-overlay" id="updateCategoryModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Modifier la catégorie</h3>
+        <button class="modal-close" onclick="closeModal('updateCategoryModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="updateCatId">
+        <div class="form-group"><label>Nom</label><input type="text" id="updateCatNom" placeholder="Nom de la catégorie"></div>
+        <div class="form-group"><label>Description</label><textarea id="updateCatDescription" placeholder="Description..."></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('updateCategoryModal')">Annuler</button>
+        <button class="btn" onclick="updateCategorie()">✅ Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = "http://127.0.0.1:8000/api";
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    if (!localStorage.getItem("access_token") || user.role !== "admin")
+      window.location.href = "login.html";
+
+    document.getElementById("sidebarName").textContent = `${user.first_name} ${user.last_name}`.trim() || user.username;
+    document.getElementById("sidebarAvatar").textContent = (user.first_name || user.username || "A")[0].toUpperCase();
+
+    async function apiCall(endpoint, options = {}) {
+      const token = localStorage.getItem("access_token");
+      const headers = { "Content-Type":"application/json", ...(token?{Authorization:`Bearer ${token}`}:{}), ...(options.headers||{}) };
+      const res = await fetch(`${API}${endpoint}`, { ...options, headers });
+      if (res.status === 401) { localStorage.clear(); window.location.href = "login.html"; }
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    function showPage(name) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.getElementById(`page-${name}`).classList.add("active");
+      document.querySelector(`[onclick="showPage('${name}')"]`).classList.add("active");
+      const titles = { dashboard:"Dashboard", tickets:"Tickets", utilisateurs:"Utilisateurs", categories:"Catégories", parametres:"Paramètres" };
+      document.getElementById("pageTitle").textContent = titles[name];
+      if (name === "dashboard") loadDashboard();
+      if (name === "tickets") loadTickets();
+      if (name === "utilisateurs") loadUsers();
+      if (name === "categories") loadCategories();
+      if (name === "parametres") loadParametres();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function logout() { localStorage.clear(); window.location.href = "login.html"; }
+
+    function badgeStatut(s) {
+      const l = { ouvert:"Ouvert", en_cours:"En cours", resolu:"Résolu", ferme:"Fermé" };
+      return `<span class="badge badge-statut-${s}">${l[s]||s}</span>`;
+    }
+    function badgePriorite(p) {
+      const l = { critique:"🔴 Critique", majeur:"🟡 Majeur", mineur:"🟢 Mineur" };
+      return `<span class="badge badge-priorite-${p}">${l[p]||p}</span>`;
+    }
+
+    // ─── DASHBOARD ────────────────────────────────────────────────
+    async function loadDashboard() {
+      const stats = await apiCall("/statistiques/");
+      document.getElementById("statsGrid").innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total Tickets</div><div class="stat-value">${stats.total_tickets}</div></div>
+        <div class="stat-card"><div class="stat-label">Ouverts</div><div class="stat-value" style="color:var(--success)">${stats.tickets_ouverts}</div></div>
+        <div class="stat-card"><div class="stat-label">En cours</div><div class="stat-value" style="color:var(--warning)">${stats.tickets_en_cours}</div></div>
+        <div class="stat-card"><div class="stat-label">Résolus</div><div class="stat-value" style="color:var(--primary)">${stats.tickets_resolus}</div></div>
+        <div class="stat-card"><div class="stat-label">Critiques</div><div class="stat-value" style="color:var(--danger)">${stats.tickets_critiques}</div></div>
+        <div class="stat-card"><div class="stat-label">Utilisateurs</div><div class="stat-value">${stats.total_utilisateurs}</div></div>
+        <div class="stat-card"><div class="stat-label">Techniciens</div><div class="stat-value">${stats.total_techniciens}</div></div>`;
+      const ticketsData = await apiCall("/tickets/?page=1");
+      renderTicketsTable(ticketsData.results.slice(0,8), "recentTicketsTable");
+    }
+
+    // ─── TICKETS ──────────────────────────────────────────────────
+    let allTickets = [];
+    async function loadTickets() {
+      const data = await apiCall("/tickets/");
+      allTickets = data.results || [];
+      document.getElementById("ticketsCount").textContent = `${allTickets.length} ticket(s)`;
+      renderTicketsTable(allTickets, "ticketsTable");
+    }
+
+    function filterTickets() {
+      const search = document.getElementById("searchInput").value.toLowerCase();
+      const statut = document.getElementById("filterStatut").value;
+      const priorite = document.getElementById("filterPriorite").value;
+      const filtered = allTickets.filter(t =>
+        (!search || t.titre.toLowerCase().includes(search) || (t.createur_nom||"").toLowerCase().includes(search)) &&
+        (!statut || t.statut === statut) && (!priorite || t.priorite === priorite)
+      );
+      document.getElementById("ticketsCount").textContent = `${filtered.length} ticket(s)`;
+      renderTicketsTable(filtered, "ticketsTable");
+    }
+
+    function renderTicketsTable(tickets, containerId) {
+      if (!tickets.length) { document.getElementById(containerId).innerHTML = '<div class="empty-state"><p>Aucun ticket trouvé</p></div>'; return; }
+      document.getElementById(containerId).innerHTML = `
+        <table>
+          <thead><tr><th>#</th><th>Titre</th><th>Statut</th><th>Priorité</th><th>Créateur</th><th>Technicien</th><th>Catégorie</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${tickets.map(t => `
+              <tr>
+                <td><strong style="color:var(--primary);">#${t.id}</strong></td>
+                <td>${t.titre}</td>
+                <td>${badgeStatut(t.statut)}</td>
+                <td>${badgePriorite(t.priorite)}</td>
+                <td>${t.createur_nom||"—"}</td>
+                <td>${t.technicien_nom||'<span style="color:var(--muted)">Non assigné</span>'}</td>
+                <td>${t.categorie_nom||"—"}</td>
+                <td><button class="btn btn-sm" onclick="openTicketDetail(${t.id})">Voir</button></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    async function openTicketDetail(id) {
+      document.getElementById("ticketModal").classList.add("open");
+      document.getElementById("modalTicketBody").innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+      const ticket = await apiCall(`/tickets/${id}/`);
+      const techniciens = await apiCall("/users/techniciens/");
+      document.getElementById("modalTicketTitle").textContent = `#${ticket.id} — ${ticket.titre}`;
+      document.getElementById("modalTicketBody").innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;">
+          <div><strong>Statut:</strong> ${badgeStatut(ticket.statut)}</div>
+          <div><strong>Priorité:</strong> ${badgePriorite(ticket.priorite)}</div>
+          <div><strong>Créateur:</strong> ${ticket.createur?.first_name||""} ${ticket.createur?.last_name||""}</div>
+          <div><strong>Technicien:</strong> ${ticket.technicien?`<span style="color:var(--success);font-weight:600;">${ticket.technicien.first_name} ${ticket.technicien.last_name}</span>`:'<span style="color:var(--danger);">⚠️ Non assigné</span>'}</div>
+          <div><strong>Catégorie:</strong> ${ticket.categorie?.nom||"—"}</div>
+          <div><strong>Créé le:</strong> ${new Date(ticket.created_at).toLocaleString("fr-FR")}</div>
+        </div>
+        <div style="margin-bottom:1.5rem;"><strong>Description:</strong><p style="margin-top:0.5rem;color:var(--muted);line-height:1.6;">${ticket.description}</p></div>
+        <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:1.25rem;margin-bottom:1.5rem;">
+          <strong style="display:block;margin-bottom:0.75rem;color:#0369a1;">👨‍🔧 Assigner à un technicien</strong>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <select id="assignTech" style="flex:1;padding:0.6rem;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;">
+              <option value="">— Sélectionner technicien —</option>
+              ${techniciens.map(t=>`<option value="${t.id}" ${ticket.technicien?.id===t.id?"selected":""}>${t.first_name} ${t.last_name} (@${t.username})</option>`).join("")}
+            </select>
+            <button class="btn" onclick="assignerTicket(${ticket.id})" style="white-space:nowrap;">✅ Assigner</button>
+          </div>
+          ${!ticket.technicien?'<p style="color:var(--danger);font-size:0.8rem;margin-top:0.5rem;">⚠️ Non assigné — le technicien ne peut pas voir ce ticket.</p>':""}
+        </div>
+        <div>
+          <strong>Commentaires (${ticket.commentaires.length}):</strong>
+          <div style="margin-top:0.75rem;max-height:200px;overflow-y:auto;">
+            ${ticket.commentaires.map(c=>`
+              <div style="padding:0.75rem;background:#f8fafc;border-radius:8px;margin-bottom:0.5rem;">
+                <strong style="font-size:0.8rem;">${c.auteur.username}</strong>
+                <span style="font-size:0.75rem;color:var(--muted);margin-left:0.5rem;">${new Date(c.created_at).toLocaleString("fr-FR")}</span>
+                <p style="margin-top:0.25rem;font-size:0.875rem;">${c.contenu}</p>
+              </div>`).join("")||'<p style="color:var(--muted);font-size:0.875rem;">Aucun commentaire.</p>'}
+          </div>
+        </div>`;
+      document.getElementById("modalTicketFooter").innerHTML = `
+        <button class="btn btn-secondary" onclick="closeModal('ticketModal')">Fermer</button>
+        ${ticket.statut!=="ferme"?`<button class="btn btn-danger btn-sm" onclick="fermerTicket(${ticket.id})">Fermer le ticket</button>`:""}`;
+    }
+
+    async function assignerTicket(id) {
+      const techId = document.getElementById("assignTech").value;
+      if (!techId) return alert("Sélectionnez un technicien.");
+      await apiCall(`/tickets/${id}/assigner/`, { method:"POST", body:JSON.stringify({technicien_id:techId}) });
+      closeModal("ticketModal"); loadTickets();
+    }
+
+    async function fermerTicket(id) {
+      if (!confirm("Fermer ce ticket ?")) return;
+      await apiCall(`/tickets/${id}/fermer/`, {method:"POST"});
+      closeModal("ticketModal"); loadTickets();
+    }
+
+    // ─── UTILISATEURS ─────────────────────────────────────────────
+    async function loadUsers() {
+      const data = await apiCall("/users/");
+      const users = (data.results || []).filter(u => u.role !== 'admin');      document.getElementById("usersTable").innerHTML = `
+        <table>
+          <thead><tr><th>#</th><th>Nom</th><th>Email</th><th>Rôle</th><th>Département</th><th>Inscrit le</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${users.map(u=>`
+              <tr>
+                <td>${u.id}</td>
+                <td><strong>${u.first_name} ${u.last_name}</strong><br><span style="color:var(--muted);font-size:0.8rem;">@${u.username}</span></td>
+                <td>${u.email}</td>
+                <td><span class="badge badge-blue">${u.role}</span></td>
+                <td>${u.departement||"—"}</td>
+                <td>${new Date(u.created_at).toLocaleDateString("fr-FR")}</td>
+                <td><button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">Supprimer</button></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    function openUserModal() { openModal("userModal"); }
+
+    async function createUser() {
+      const dto = {
+        username:document.getElementById("newUsername").value,
+        email:document.getElementById("newEmail").value,
+        first_name:document.getElementById("newFirstName").value,
+        last_name:document.getElementById("newLastName").value,
+        role:document.getElementById("newRole").value,
+        password:document.getElementById("newPassword2").value,
+        password_confirm:document.getElementById("newPasswordConfirm").value,
+      };
+      try { await apiCall("/users/",{method:"POST",body:JSON.stringify(dto)}); closeModal("userModal"); loadUsers(); }
+      catch(e) { alert(JSON.stringify(e)); }
+    }
+
+    async function deleteUser(id) {
+      if (!confirm("Supprimer cet utilisateur ?")) return;
+      await apiCall(`/users/${id}/`,{method:"DELETE"}); loadUsers();
+    }
+
+    // ─── CATEGORIES ───────────────────────────────────────────────
+    async function loadCategories() {
+      const data = await apiCall("/categories/");
+      const cats = data.results || [];
+      document.getElementById("categoriesTable").innerHTML = `
+        <table>
+          <thead><tr><th>#</th><th>Nom</th><th>Description</th><th>Nb Tickets</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${cats.map(c=>`
+              <tr>
+                <td>${c.id}</td>
+                <td><strong>${c.nom}</strong></td>
+                <td>${c.description||"—"}</td>
+                <td><span class="badge badge-blue">${c.tickets_count}</span></td>
+                <td style="display:flex;gap:0.5rem;">
+                  <button class="btn btn-sm btn-secondary" onclick="openUpdateCatModal(${c.id},\`${c.nom}\`,\`${c.description||''}\`)">✏️ Modifier</button>
+                  <button class="btn btn-sm btn-danger" onclick="deleteCat(${c.id})">🗑️ Supprimer</button>
+                </td>
+              </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    function openCategoryModal() { openModal("categoryModal"); }
+
+    async function createCategorie() {
+      const nom = document.getElementById("catNom").value;
+      const description = document.getElementById("catDescription").value;
+      if (!nom) return alert("Nom requis.");
+      await apiCall("/categories/",{method:"POST",body:JSON.stringify({nom,description})});
+      closeModal("categoryModal"); loadCategories();
+    }
+
+    async function deleteCat(id) {
+      if (!confirm("Supprimer cette catégorie ?")) return;
+      await apiCall(`/categories/${id}/`,{method:"DELETE"}); loadCategories();
+    }
+
+    function openUpdateCatModal(id,nom,description) {
+      document.getElementById("updateCatId").value=id;
+      document.getElementById("updateCatNom").value=nom;
+      document.getElementById("updateCatDescription").value=description;
+      openModal("updateCategoryModal");
+    }
+
+    async function updateCategorie() {
+      const id=document.getElementById("updateCatId").value;
+      const nom=document.getElementById("updateCatNom").value.trim();
+      const description=document.getElementById("updateCatDescription").value.trim();
+      if (!nom) { alert("Le nom est obligatoire !"); return; }
+      try {
+        await apiCall(`/categories/${id}/`,{method:"PATCH",body:JSON.stringify({nom,description})});
+        closeModal("updateCategoryModal"); loadCategories();
+        alert("✅ Catégorie modifiée avec succès !");
+      } catch(e) { alert("❌ Erreur : "+e.message); }
+    }
+
+    // ─── PARAMETRES ───────────────────────────────────────────────
+    async function loadParametres() {
+      const u = await apiCall("/users/me/");
+      document.getElementById("paramPrenom").value=u.first_name||"";
+      document.getElementById("paramNom").value=u.last_name||"";
+      document.getElementById("paramEmail").value=u.email||"";
+      document.getElementById("paramTelephone").value=u.telephone||"";
+      document.getElementById("paramDepartement").value=u.departement||"";
+      document.getElementById("infoUsername").textContent=u.username;
+      const roles={admin:"👑 Administrateur",technicien:"🔧 Technicien IT",employe:"👨‍💼 Employé"};
+      document.getElementById("infoRole").textContent=roles[u.role]||u.role;
+      document.getElementById("infoDate").textContent=new Date(u.created_at).toLocaleDateString("fr-FR");
+      const init=((u.first_name||"")[0]||(u.username||"A")[0]).toUpperCase();
+      document.getElementById("paramAvatarBig").textContent=init;
+      document.getElementById("paramHeroName").textContent=`${u.first_name} ${u.last_name}`.trim()||u.username;
+      document.getElementById("paramHeroRole").textContent=roles[u.role]||u.role;
+    }
+
+    async function saveProfile() {
+      const suc=document.getElementById("profilSuccess"),err=document.getElementById("profilError");
+      suc.style.display="none";err.style.display="none";
+      const data={
+        first_name:document.getElementById("paramPrenom").value.trim(),
+        last_name:document.getElementById("paramNom").value.trim(),
+        email:document.getElementById("paramEmail").value.trim(),
+        telephone:document.getElementById("paramTelephone").value.trim(),
+        departement:document.getElementById("paramDepartement").value.trim(),
+      };
+      try {
+        const updated=await apiCall("/users/update_profile/",{method:"PATCH",body:JSON.stringify(data)});
+        const u=JSON.parse(localStorage.getItem("user")||"{}");
+        localStorage.setItem("user",JSON.stringify({...u,...updated}));
+        suc.style.display="block";setTimeout(()=>suc.style.display="none",3000);
+      } catch(e){err.textContent="❌ Erreur : "+e.message;err.style.display="block";}
+    }
+
+    async function changePassword() {
+      const suc=document.getElementById("passSuccess"),err=document.getElementById("passError");
+      suc.style.display="none";err.style.display="none";
+      const oldPass=document.getElementById("oldPassword").value;
+      const newPass=document.getElementById("newPassword").value;
+      const confirmPass=document.getElementById("confirmPassword").value;
+      if(!oldPass||!newPass||!confirmPass){err.textContent="❌ Remplissez tous les champs.";err.style.display="block";return;}
+      if(newPass!==confirmPass){err.textContent="❌ Les mots de passe ne correspondent pas.";err.style.display="block";return;}
+      if(newPass.length<8){err.textContent="❌ Minimum 8 caractères.";err.style.display="block";return;}
+      try {
+        const u=JSON.parse(localStorage.getItem("user")||"{}");
+        const check=await fetch("http://127.0.0.1:8000/api/auth/login/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u.username,password:oldPass})});
+        if(!check.ok){err.textContent="❌ Ancien mot de passe incorrect.";err.style.display="block";return;}
+        await apiCall("/users/change_password/",{method:"POST",body:JSON.stringify({old_password:oldPass,new_password:newPass})});
+        suc.style.display="block";
+        document.getElementById("oldPassword").value="";
+        document.getElementById("newPassword").value="";
+        document.getElementById("confirmPassword").value="";
+        setTimeout(()=>suc.style.display="none",3000);
+      } catch(e){err.textContent="❌ Erreur lors du changement.";err.style.display="block";}
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
